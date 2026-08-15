@@ -1,0 +1,4 @@
+apex_backend/venv/
+apex_backend/__pycache__/
+apex_frontend/node_modules/
+.env
