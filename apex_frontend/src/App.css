@@ -1,0 +1,22 @@
+/* Supplementary styling for Apex Financial Wealth */
+
+.vip-investment-card:hover .vip-card-image {
+  transform: scale(1.04);
+}
+
+.vip-investment-card {
+  transition: transform var(--motion-duration-normal) var(--motion-ease), box-shadow var(--motion-duration-normal) var(--motion-ease);
+}
+
+.card-active-vip {
+  box-shadow: 0 0 0 2px var(--color-brand-primary), 0 12px 24px -6px rgba(3, 78, 162, 0.15) !important;
+}
+
+@media (min-width: 768px) {
+  .desktop-nav {
+    display: flex !important;
+  }
+  .mobile-menu-toggle {
+    display: none !important;
+  }
+}
