@@ -540,6 +540,17 @@ def get_referrals(user_id: str = Query(...)):
 
 # ─── Admin Endpoints ──────────────────────────────────────────────────────────
 
+@app.get("/api/users/{user_id}")
+def get_user(user_id: str):
+    db = get_db()
+    user = db.users.find_one({"id": user_id})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    user.pop("_id", None)
+    user.pop("password_hash", None)
+    return {"success": True, "user": user}
+
+
 @app.get("/api/admin/stats")
 def admin_stats():
     db = get_db()

@@ -1,4 +1,4 @@
-// REST API Client for Apex Financial Wealth Python Backend
+// REST API Client for Apex Financial Wealth — FastAPI + MongoDB Atlas Backend
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
 
@@ -10,16 +10,20 @@ async function request(endpoint, options = {}) {
   };
 
   try {
-    const response = await fetch(url, {
-      ...options,
-      headers
-    });
-
+    const response = await fetch(url, { ...options, headers });
     const data = await response.json();
+
+    // FastAPI raises HTTP exceptions with { detail: "..." }
+    if (!response.ok) {
+      return {
+        success: false,
+        error: data.detail || data.error || `Server error (${response.status})`
+      };
+    }
     return data;
   } catch (error) {
     console.warn(`API request to ${endpoint} failed:`, error);
-    return { success: false, error: 'Network error or backend is starting up' };
+    return { success: false, error: 'Network error — backend may be offline' };
   }
 }
 
@@ -32,21 +36,23 @@ export const api = {
     method: 'POST',
     body: JSON.stringify(payload)
   }),
-
   login: (payload) => request('/auth/login', {
     method: 'POST',
     body: JSON.stringify(payload)
   }),
 
+  // Single user (refresh balance/vip state)
+  getUser: (userId) => request(`/users/${userId}`),
+
   // VIP Packages
   getVips: () => request('/vips'),
 
   // Deposits
+  getDeposits: (userId) => request(userId ? `/deposits?user_id=${userId}` : '/deposits'),
   submitDeposit: (payload) => request('/deposits', {
     method: 'POST',
     body: JSON.stringify(payload)
   }),
-  getDeposits: (userId) => request(userId ? `/deposits?user_id=${userId}` : '/deposits'),
   approveDeposit: (id, adminId) => request(`/deposits/${id}/approve`, {
     method: 'POST',
     body: JSON.stringify({ admin_id: adminId })
@@ -57,11 +63,11 @@ export const api = {
   }),
 
   // Withdrawals
+  getWithdrawals: (userId) => request(userId ? `/withdrawals?user_id=${userId}` : '/withdrawals'),
   submitWithdrawal: (payload) => request('/withdrawals', {
     method: 'POST',
     body: JSON.stringify(payload)
   }),
-  getWithdrawals: (userId) => request(userId ? `/withdrawals?user_id=${userId}` : '/withdrawals'),
   approveWithdrawal: (id, adminId) => request(`/withdrawals/${id}/approve`, {
     method: 'POST',
     body: JSON.stringify({ admin_id: adminId })
@@ -71,17 +77,17 @@ export const api = {
     body: JSON.stringify({ reason, admin_id: adminId })
   }),
 
-  // Rewards & Check-in
-  claimCheckIn: (userId) => request('/rewards/checkin', {
-    method: 'POST',
-    body: JSON.stringify({ user_id: userId })
-  }),
+  // Transactions
+  getTransactions: (userId) => request(userId ? `/transactions?user_id=${userId}` : '/transactions'),
 
   // Referrals
   getReferrals: (userId) => request(`/referrals?user_id=${userId}`),
 
-  // Transactions Statement
-  getTransactions: (userId) => request(userId ? `/transactions?user_id=${userId}` : '/transactions'),
+  // Daily Check-in
+  claimCheckIn: (userId) => request('/rewards/checkin', {
+    method: 'POST',
+    body: JSON.stringify({ user_id: userId })
+  }),
 
   // Settings
   getSettings: () => request('/settings'),
@@ -90,7 +96,7 @@ export const api = {
     body: JSON.stringify({ settings, admin_id: adminId })
   }),
 
-  // Admin Management
+  // Admin
   getAdminStats: () => request('/admin/stats'),
   getAdminAuditLogs: () => request('/admin/audit-logs'),
   getAdminUsers: () => request('/admin/users'),
@@ -99,7 +105,7 @@ export const api = {
     body: JSON.stringify({ user_id: userId, amount, reason, admin_id: adminId })
   }),
 
-  // Direct Upload with Cloudinary Key
+  // Upload
   uploadAsset: (imageData) => request('/upload', {
     method: 'POST',
     body: JSON.stringify({ image_data: imageData })

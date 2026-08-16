@@ -10,6 +10,7 @@ import uuid
 from datetime import datetime
 from pymongo import MongoClient, ASCENDING
 from pymongo.errors import DuplicateKeyError, ConnectionFailure
+import certifi
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -24,10 +25,11 @@ def get_client() -> MongoClient:
     if _client is None:
         _client = MongoClient(
             MONGODB_URI,
-            serverSelectionTimeoutMS=8000,
-            connectTimeoutMS=8000,
+            serverSelectionTimeoutMS=10000,
+            connectTimeoutMS=10000,
             retryWrites=True,
-            w="majority"
+            w="majority",
+            tlsCAFile=certifi.where()
         )
     return _client
 
@@ -48,43 +50,39 @@ def init_db():
     Create indexes and seed VIP packages, settings, and admin user if they don't exist.
     Called once at application startup.
     """
-    db = get_db()
+    try:
+        db = get_db()
 
-    # === Indexes ===
-    # Users
-    db.users.create_index([("phone", ASCENDING)], unique=True)
-    db.users.create_index([("referral_code", ASCENDING)], unique=True)
+        # === Indexes ===
+        db.users.create_index([("phone", ASCENDING)], unique=True)
+        db.users.create_index([("referral_code", ASCENDING)], unique=True)
 
-    # Deposits
-    db.deposits.create_index([("user_id", ASCENDING)])
-    db.deposits.create_index([("status", ASCENDING)])
-    db.deposits.create_index([("submitted_at", ASCENDING)])
+        db.deposits.create_index([("user_id", ASCENDING)])
+        db.deposits.create_index([("status", ASCENDING)])
+        db.deposits.create_index([("submitted_at", ASCENDING)])
 
-    # Withdrawals
-    db.withdrawals.create_index([("user_id", ASCENDING)])
-    db.withdrawals.create_index([("status", ASCENDING)])
+        db.withdrawals.create_index([("user_id", ASCENDING)])
+        db.withdrawals.create_index([("status", ASCENDING)])
 
-    # Transactions
-    db.transactions.create_index([("user_id", ASCENDING)])
-    db.transactions.create_index([("date", ASCENDING)])
+        db.transactions.create_index([("user_id", ASCENDING)])
+        db.transactions.create_index([("date", ASCENDING)])
 
-    # VIP Packages
-    db.vip_packages.create_index([("level", ASCENDING)], unique=True)
+        db.vip_packages.create_index([("level", ASCENDING)], unique=True)
+        db.system_settings.create_index([("key", ASCENDING)], unique=True)
 
-    # System Settings — use key as _id
-    db.system_settings.create_index([("key", ASCENDING)], unique=True)
+        # === Seed Data ===
+        if db.vip_packages.count_documents({}) == 0:
+            _seed_vip_packages(db)
 
-    # === Seed Data ===
-    if db.vip_packages.count_documents({}) == 0:
-        _seed_vip_packages(db)
+        if db.system_settings.count_documents({}) == 0:
+            _seed_settings(db)
 
-    if db.system_settings.count_documents({}) == 0:
-        _seed_settings(db)
+        if db.users.count_documents({"role": "admin"}) == 0:
+            _seed_admin_user(db)
 
-    if db.users.count_documents({"role": "admin"}) == 0:
-        _seed_admin_user(db)
-
-    print(f"[Apex DB] Connected to MongoDB Atlas — database: '{MONGODB_DB_NAME}'")
+        print(f"[Apex DB] Connected to MongoDB Atlas — database: '{MONGODB_DB_NAME}'")
+    except Exception as e:
+        print(f"[Apex DB Warning] Initial DB seed/index deferral: {e}")
 
 
 def _seed_vip_packages(db):

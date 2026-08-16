@@ -28,7 +28,19 @@ export const DepositPage = ({ onNavigate }) => {
     }
   }, [selectedVipForDeposit]);
 
-  const selectedVip = vipPackages.find((v) => v.id === selectedVipId) || vipPackages[0];
+  const selectedVip = (vipPackages && vipPackages.length > 0)
+    ? (vipPackages.find((v) => v.id === selectedVipId) || vipPackages[0])
+    : {
+        id: 'vip-1',
+        level: 1,
+        tier: 'Starter',
+        investment: 6000,
+        dailyEarning: 1200,
+        dailyFee: 240,
+        netDailyIncome: 960,
+        referralBonus: 2500,
+        vehicleName: 'Toyota Yaris Urban Pool'
+      };
   const formatRwf = (num) => (num || 0).toLocaleString() + ' RWF';
 
   // Find existing deposits for current user

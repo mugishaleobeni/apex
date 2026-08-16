@@ -6,12 +6,22 @@ export const Calculator = ({ onSelectVip }) => {
   const { vipPackages } = useApp();
   const [selectedVipIndex, setSelectedVipIndex] = useState(4); // Default to VIP 5
 
-  const vip = vipPackages[selectedVipIndex] || vipPackages[0];
+  const list = (vipPackages && vipPackages.length > 0) ? vipPackages : [];
+  const vip = list[selectedVipIndex] || list[0] || {
+    level: 1,
+    tier: 'Starter',
+    investment: 6000,
+    dailyEarning: 1200,
+    dailyFee: 240,
+    netDailyIncome: 960,
+    referralBonus: 2500,
+    vehicleName: 'Toyota Yaris Urban Pool'
+  };
 
   const formatRwf = (num) => (num || 0).toLocaleString() + ' RWF';
 
-  const weeklyIncome = vip.netDailyIncome * 7;
-  const monthlyIncome = vip.netDailyIncome * 30;
+  const weeklyIncome = (vip.netDailyIncome || 0) * 7;
+  const monthlyIncome = (vip.netDailyIncome || 0) * 30;
 
   return (
     <div

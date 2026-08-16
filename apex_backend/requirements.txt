@@ -3,4 +3,6 @@ uvicorn[standard]>=0.28.0
 pydantic>=2.6.4
 python-dotenv>=1.0.1
 pymongo[srv]>=4.7.0
+dnspython>=2.6.1
+certifi>=2024.2.2
 cloudinary>=1.39.0
