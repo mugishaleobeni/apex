@@ -212,8 +212,12 @@ export const AuthModal = () => {
                   className="form-input"
                   placeholder="788 123 456"
                   required
-                  value={phone.replace('+250', '')}
-                  onChange={(e) => setPhone('+250' + e.target.value.replace(/[^0-9]/g, ''))}
+                  value={phone ? phone.replace(/^\+?250/, '') : ''}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/[^0-9]/g, '');
+                    const cleanDigits = digits.startsWith('0') ? digits.substring(1) : digits;
+                    setPhone(cleanDigits ? `+250${cleanDigits}` : '');
+                  }}
                 />
               </div>
               <span className="form-hint">Used as your primary account identifier and MoMo payout destination</span>

@@ -156,12 +156,12 @@ export const Navbar = ({ currentTab, onNavigate }) => {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           {currentUser ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              {currentUser.role === 'admin' ? (
+              {(currentUser.role === 'admin' || currentUser.role === 'super_admin' || currentUser.role?.includes('admin')) ? (
                 <button
                   type="button"
                   className="btn btn-primary btn-sm"
                   onClick={() => onNavigate('admin')}
-                  style={{ fontWeight: 700 }}
+                  style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}
                 >
                   <Icon name="settings" size={16} />
                   Admin Panel

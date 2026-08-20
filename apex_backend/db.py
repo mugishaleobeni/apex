@@ -69,16 +69,26 @@ def init_db():
 
         db.vip_packages.create_index([("level", ASCENDING)], unique=True)
         db.system_settings.create_index([("key", ASCENDING)], unique=True)
+        db.vehicles.create_index([("id", ASCENDING)], unique=True)
+        db.notifications.create_index([("created_at", ASCENDING)])
+        db.daily_earnings_log.create_index([("user_id", ASCENDING), ("date", ASCENDING)], unique=True)
+        db.admin_audit_logs.create_index([("timestamp", ASCENDING)])
+        db.referrals.create_index([("referrer_user_id", ASCENDING)])
+        db.referrals.create_index([("referred_user_id", ASCENDING)], unique=True)
+        db.referrals.create_index([("referral_code", ASCENDING)])
+        db.referrals.create_index([("status", ASCENDING)])
 
         # === Seed Data ===
         if db.vip_packages.count_documents({}) == 0:
             _seed_vip_packages(db)
 
+        if db.vehicles.count_documents({}) == 0:
+            _seed_vehicles(db)
+
         if db.system_settings.count_documents({}) == 0:
             _seed_settings(db)
 
-        if db.users.count_documents({"role": "admin"}) == 0:
-            _seed_admin_user(db)
+        _seed_admin_user(db)
 
         print(f"[Apex DB] Connected to MongoDB Atlas — database: '{MONGODB_DB_NAME}'")
     except Exception as e:
@@ -192,16 +202,126 @@ def _seed_vip_packages(db):
     print("[Apex DB] VIP packages seeded.")
 
 
+def _seed_vehicles(db):
+    vehicles = [
+        {
+            "id": "veh_yaris_01",
+            "name": "Toyota Yaris Urban Pool",
+            "category": "Urban Compact Fleet",
+            "image": "https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80",
+            "description": "Fuel-efficient city transport fleet operating across Kigali commercial corridors.",
+            "units": 312,
+            "status": "Active",
+            "created_at": datetime.utcnow().isoformat()
+        },
+        {
+            "id": "veh_rav4_02",
+            "name": "Toyota RAV4 Compact",
+            "category": "City Crossover Pool",
+            "image": "https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=800&q=80",
+            "description": "Popular crossover fleet for airport and business corridor transportation.",
+            "units": 248,
+            "status": "Active",
+            "created_at": datetime.utcnow().isoformat()
+        },
+        {
+            "id": "veh_vanguard_03",
+            "name": "Toyota Vanguard AWD",
+            "category": "Midsize Transport Pool",
+            "image": "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80",
+            "description": "Mid-sized reliable transport operating on regional and suburban routes.",
+            "units": 189,
+            "status": "Active",
+            "created_at": datetime.utcnow().isoformat()
+        },
+        {
+            "id": "veh_pajero_04",
+            "name": "Mitsubishi Pajero 4x4",
+            "category": "Regional Transport Pool",
+            "image": "https://images.unsplash.com/photo-1506015391300-4802dc74de2e?auto=format&fit=crop&w=800&q=80",
+            "description": "Heavy-duty 4x4 transport servicing provincial logistics and tours.",
+            "units": 154,
+            "status": "Active",
+            "created_at": datetime.utcnow().isoformat()
+        },
+        {
+            "id": "veh_prado_05",
+            "name": "Toyota Prado TX Premium",
+            "category": "Corporate Rental Pool",
+            "image": "https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?auto=format&fit=crop&w=800&q=80",
+            "description": "High-demand corporate and NGO fleet pool deployed across Rwanda.",
+            "units": 112,
+            "status": "Active",
+            "created_at": datetime.utcnow().isoformat()
+        },
+        {
+            "id": "veh_landcruiser_06",
+            "name": "Land Cruiser V8 Executive",
+            "category": "Executive Fleet Pool",
+            "image": "https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=800&q=80",
+            "description": "Executive transportation pool for diplomatic and luxury hospitality.",
+            "units": 86,
+            "status": "Active",
+            "created_at": datetime.utcnow().isoformat()
+        },
+        {
+            "id": "veh_mercedes_07",
+            "name": "Mercedes-Benz E-Class Fleet",
+            "category": "VIP Hospitality Transport",
+            "image": "https://images.unsplash.com/photo-1617788138017-80ad40651399?auto=format&fit=crop&w=800&q=80",
+            "description": "Luxury sedan fleet serving 5-star hotels and international summits.",
+            "units": 42,
+            "status": "Active",
+            "created_at": datetime.utcnow().isoformat()
+        },
+        {
+            "id": "veh_coaster_08",
+            "name": "Toyota Coaster Passenger Fleet",
+            "category": "Commercial Intercity Fleet",
+            "image": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
+            "description": "High-occupancy mass transport fleet operating on major Rwandan highways.",
+            "units": 29,
+            "status": "Active",
+            "created_at": datetime.utcnow().isoformat()
+        },
+        {
+            "id": "veh_cayenne_09",
+            "name": "Porsche Cayenne Turbo Fleet",
+            "category": "Luxury Diplomatic Fleet",
+            "image": "https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&w=800&q=80",
+            "description": "Elite luxury asset allocation for premier event and dignitary mobility.",
+            "units": 18,
+            "status": "Active",
+            "created_at": datetime.utcnow().isoformat()
+        },
+        {
+            "id": "veh_rangerover_10",
+            "name": "Range Rover Autobiography Flagship",
+            "category": "Apex Premier Fleet",
+            "image": "https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?auto=format&fit=crop&w=800&q=80",
+            "description": "Apex flagship fleet representing peak institutional asset yield.",
+            "units": 14,
+            "status": "Active",
+            "created_at": datetime.utcnow().isoformat()
+        }
+    ]
+    db.vehicles.insert_many(vehicles)
+    print("[Apex DB] Vehicles seeded.")
+
+
 def _seed_settings(db):
     settings = [
+        {"key": "platformName",         "value": "Apex Financial Wealth"},
         {"key": "minimumWithdrawal",    "value": "2000"},
         {"key": "withdrawalFeePercent", "value": "20"},
         {"key": "welcomeBonus",         "value": "500"},
         {"key": "dailyCheckInBonus",    "value": "100"},
-        {"key": "paymentNumber",        "value": "0788459900"},
+        {"key": "currency",             "value": "RWF"},
+        {"key": "timezone",             "value": "Africa/Kigali"},
+        {"key": "paymentNumber",        "value": "0792946680"},
         {"key": "paymentAccountName",   "value": "APEX WEALTH ASSETS LTD"},
         {"key": "paymentProvider",      "value": "MTN Mobile Money / Airtel Money"},
-        {"key": "paymentInstructions",  "value": "Send {amount} RWF to MTN MoMo 0788459900 (Name: APEX WEALTH ASSETS LTD). After payment, copy the ENTIRE SMS confirmation and paste below."},
+        {"key": "paymentInstructions",  "value": "Send {amount} RWF to MTN MoMo 0792946680 (Name: APEX WEALTH ASSETS LTD). After payment, copy the ENTIRE SMS confirmation and paste below."},
         {"key": "referralRewardEnabled","value": "true"},
     ]
     db.system_settings.insert_many(settings)
@@ -210,11 +330,37 @@ def _seed_settings(db):
 
 def _seed_admin_user(db):
     now = datetime.utcnow().isoformat()
+    # 1. Requested Super Admin 0792946680
+    db.users.update_one(
+        {"phone": "+250792946680"},
+        {"$set": {
+            "id": "adm_super_0792946680",
+            "full_name": "Apex Super Admin",
+            "phone": "+250792946680",
+            "password_hash": hash_password("admin123"),
+            "referral_code": "APEXSUPER",
+            "referred_by": None,
+            "role": "super_admin",
+            "wallet_balance": 0.0,
+            "total_earned": 0.0,
+            "total_withdrawn": 0.0,
+            "active_vip_id": None,
+            "active_vip_level": None,
+            "vip_activated_at": None,
+            "check_in_streak": 0,
+            "last_check_in_date": None,
+            "status": "active",
+            "created_at": now
+        }},
+        upsert=True
+    )
+
+    # 2. Secondary System Admin +250788459900
     db.users.update_one(
         {"phone": "+250788459900"},
         {"$setOnInsert": {
             "id": "adm_kigali_01",
-            "full_name": "Administrator",
+            "full_name": "System Administrator",
             "phone": "+250788459900",
             "password_hash": hash_password("admin123"),
             "referral_code": "AFWADMIN",
@@ -233,7 +379,7 @@ def _seed_admin_user(db):
         }},
         upsert=True
     )
-    print("[Apex DB] Admin user seeded. Login: +250788459900 / admin123")
+    print("[Apex DB] Admin accounts verified: +250792946680 (Super Admin) & +250788459900 / admin123")
 
 
 def get_settings_dict(db) -> dict:

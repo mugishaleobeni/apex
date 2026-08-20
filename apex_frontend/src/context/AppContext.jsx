@@ -448,20 +448,30 @@ export const AppProvider = ({ children }) => {
     triggerConfetti();
   };
 
+  const [vehicles,          setVehicles]          = useState([]);
+  const [adminTransactions, setAdminTransactions] = useState([]);
+  const [adminReferrals,    setAdminReferrals]    = useState([]);
+  const [adminBonuses,      setAdminBonuses]      = useState(null);
+  const [adminReports,      setAdminReports]      = useState(null);
+  const [notifications,     setNotifications]     = useState([]);
+  const [administrators,    setAdministrators]    = useState([]);
+
   // ═══════════════════════════════════════════════════════════════════════════
-  // Admin: Settings, Users, Stats, Audit Logs, Balance
+  // Admin: Extended CRUD & Operations
   // ═══════════════════════════════════════════════════════════════════════════
   const updateSettings = async (newSettings) => {
     const adminId = currentUser?.id || 'adm_admin';
-    // Build a raw key→value map for the API
     const payload = {
+      platformName:         String(newSettings.platformName || 'Apex Financial Wealth'),
       minimumWithdrawal:    String(newSettings.minimumWithdrawal),
       withdrawalFeePercent: String(newSettings.withdrawalFeePercent),
       welcomeBonus:         String(newSettings.welcomeBonus),
       dailyCheckInBonus:    String(newSettings.dailyCheckInBonus),
-      paymentNumber:        String(newSettings.paymentNumber || ''),
-      paymentAccountName:   String(newSettings.paymentAccountName || ''),
-      paymentProvider:      String(newSettings.paymentProvider || ''),
+      currency:             String(newSettings.currency || 'RWF'),
+      timezone:             String(newSettings.timezone || 'Africa/Kigali'),
+      paymentNumber:        String(newSettings.paymentNumber || '0792946680'),
+      paymentAccountName:   String(newSettings.paymentAccountName || 'APEX WEALTH ASSETS LTD'),
+      paymentProvider:      String(newSettings.paymentProvider || 'MTN Mobile Money / Airtel Money'),
       paymentInstructions:  String(newSettings.paymentInstructions || ''),
       referralRewardEnabled: String(newSettings.referralRewardEnabled ?? true),
     };
@@ -469,16 +479,171 @@ export const AppProvider = ({ children }) => {
     const res = await api.updateSettings(payload, adminId);
     if (!res.success) {
       showToast(res.error || 'Settings update failed', 'error');
-      return;
+      return { success: false, error: res.error };
     }
     setSettings(normalizeSettings(newSettings));
     showToast('Platform settings updated successfully', 'success');
+    return { success: true };
   };
 
-  const updateVipPackage = (vipId, updatedFields) => {
-    // Local-only optimistic update (VIP package editing via UI — no backend endpoint currently)
-    setVipPackages(prev => prev.map(v => v.id === vipId ? { ...v, ...updatedFields } : v));
-    showToast(`VIP plan ${vipId} updated`, 'success');
+  const createVipPackage = async (payload) => {
+    const adminId = currentUser?.id || 'adm_admin';
+    const res = await api.createVipPackage({ ...payload, admin_id: adminId });
+    if (!res.success) {
+      showToast(res.error || 'VIP creation failed', 'error');
+      return { success: false, error: res.error };
+    }
+    const vipRes = await api.getVips();
+    if (vipRes.success && vipRes.vips) {
+      setVipPackages(vipRes.vips.map(normalizeVip));
+    }
+    showToast(`VIP Plan ${payload.name} created successfully!`, 'success');
+    return { success: true };
+  };
+
+  const updateVipPackage = async (vipId, updatedFields) => {
+    const adminId = currentUser?.id || 'adm_admin';
+    const res = await api.updateVipPackage(vipId, { ...updatedFields, admin_id: adminId });
+    if (!res.success) {
+      showToast(res.error || 'VIP update failed', 'error');
+      return { success: false, error: res.error };
+    }
+    const vipRes = await api.getVips();
+    if (vipRes.success && vipRes.vips) {
+      setVipPackages(vipRes.vips.map(normalizeVip));
+    }
+    showToast(`VIP plan ${vipId} updated successfully`, 'success');
+    return { success: true };
+  };
+
+  const toggleVipStatus = async (vipId) => {
+    const adminId = currentUser?.id || 'adm_admin';
+    const res = await api.toggleVipStatus(vipId, adminId);
+    if (!res.success) {
+      showToast(res.error || 'VIP toggle failed', 'error');
+      return { success: false };
+    }
+    const vipRes = await api.getVips();
+    if (vipRes.success && vipRes.vips) {
+      setVipPackages(vipRes.vips.map(normalizeVip));
+    }
+    showToast('VIP plan status toggled', 'info');
+    return { success: true };
+  };
+
+  const createVehicle = async (payload) => {
+    const adminId = currentUser?.id || 'adm_admin';
+    const res = await api.createVehicle({ ...payload, admin_id: adminId });
+    if (!res.success) {
+      showToast(res.error || 'Failed to add vehicle', 'error');
+      return { success: false, error: res.error };
+    }
+    const vehRes = await api.getAdminVehicles();
+    if (vehRes.success) setVehicles(vehRes.vehicles || []);
+    showToast(`Vehicle ${payload.name} added to catalog`, 'success');
+    return { success: true };
+  };
+
+  const updateVehicle = async (vehId, payload) => {
+    const adminId = currentUser?.id || 'adm_admin';
+    const res = await api.updateVehicle(vehId, { ...payload, admin_id: adminId });
+    if (!res.success) {
+      showToast(res.error || 'Failed to update vehicle', 'error');
+      return { success: false, error: res.error };
+    }
+    const vehRes = await api.getAdminVehicles();
+    if (vehRes.success) setVehicles(vehRes.vehicles || []);
+    showToast('Vehicle updated successfully', 'success');
+    return { success: true };
+  };
+
+  const deleteVehicle = async (vehId) => {
+    const adminId = currentUser?.id || 'adm_admin';
+    const res = await api.deleteVehicle(vehId, adminId);
+    if (!res.success) {
+      showToast(res.error || 'Failed to delete vehicle', 'error');
+      return { success: false, error: res.error };
+    }
+    const vehRes = await api.getAdminVehicles();
+    if (vehRes.success) setVehicles(vehRes.vehicles || []);
+    showToast('Vehicle deleted successfully', 'info');
+    return { success: true };
+  };
+
+  const processDailyEarnings = async () => {
+    const adminId = currentUser?.id || 'adm_admin';
+    const res = await api.processDailyEarnings(adminId);
+    if (!res.success) {
+      showToast(res.error || 'Daily earning process failed', 'error');
+      return { success: false, error: res.error };
+    }
+    showToast(res.message || 'Daily earnings distributed!', 'success');
+    triggerConfetti();
+    await loadAdminData();
+    return { success: true, ...res };
+  };
+
+  const broadcastNotification = async (payload) => {
+    const adminId = currentUser?.id || 'adm_admin';
+    const res = await api.broadcastNotification({ ...payload, admin_id: adminId });
+    if (!res.success) {
+      showToast(res.error || 'Broadcast failed', 'error');
+      return { success: false, error: res.error };
+    }
+    const notifRes = await api.getAdminNotifications();
+    if (notifRes.success) setNotifications(notifRes.notifications || []);
+    showToast('Notification broadcasted to audience', 'success');
+    return { success: true };
+  };
+
+  const createAdministrator = async (payload) => {
+    const adminId = currentUser?.id || 'adm_super';
+    const res = await api.createAdministrator({ ...payload, admin_id: adminId });
+    if (!res.success) {
+      showToast(res.error || 'Admin creation failed', 'error');
+      return { success: false, error: res.error };
+    }
+    const admRes = await api.getAdministrators();
+    if (admRes.success) setAdministrators(admRes.administrators || []);
+    showToast(`Administrator ${payload.full_name} created`, 'success');
+    return { success: true };
+  };
+
+  const updateAdministrator = async (adminIdToUpdate, payload) => {
+    const adminId = currentUser?.id || 'adm_super';
+    const res = await api.updateAdministrator(adminIdToUpdate, { ...payload, admin_id: adminId });
+    if (!res.success) {
+      showToast(res.error || 'Admin update failed', 'error');
+      return { success: false, error: res.error };
+    }
+    const admRes = await api.getAdministrators();
+    if (admRes.success) setAdministrators(admRes.administrators || []);
+    showToast('Administrator updated successfully', 'success');
+    return { success: true };
+  };
+
+  const updateUserStatus = async (userId, status, reason) => {
+    const adminId = currentUser?.id || 'adm_admin';
+    const res = await api.updateAdminUserStatus(userId, status, reason, adminId);
+    if (!res.success) {
+      showToast(res.error || 'Failed to update user status', 'error');
+      return { success: false, error: res.error };
+    }
+    showToast(`User status updated to ${status}`, 'success');
+    const usersRes = await api.getAdminUsers();
+    if (usersRes.success) setAdminUsers(usersRes.users.map(normalizeUser));
+    return { success: true };
+  };
+
+  const addUserNote = async (userId, note) => {
+    const adminId = currentUser?.id || 'adm_admin';
+    const res = await api.addAdminUserNote(userId, note, adminId);
+    if (!res.success) {
+      showToast(res.error || 'Failed to add note', 'error');
+      return { success: false, error: res.error };
+    }
+    showToast('Administrative note saved', 'success');
+    return { success: true, note: res.note };
   };
 
   const adjustUserBalance = async (userId, adjustmentAmount, reason) => {
@@ -493,28 +658,44 @@ export const AppProvider = ({ children }) => {
       return { success: false };
     }
     showToast(`User balance adjusted by ${Number(adjustmentAmount).toLocaleString()} RWF`, 'success');
+    await loadAdminData();
     return { success: true };
   };
 
   // ── Load admin data ────────────────────────────────────────────────────────
   const loadAdminData = useCallback(async () => {
-    const [statsRes, usersRes, logsRes, depRes, wthRes] = await Promise.all([
+    const [statsRes, usersRes, logsRes, depRes, wthRes, vehRes, txRes, notifRes, admRes, repRes, bonRes, refRes] = await Promise.all([
       api.getAdminStats(),
       api.getAdminUsers(),
       api.getAdminAuditLogs(),
       api.getDeposits(),
       api.getWithdrawals(),
+      api.getAdminVehicles(),
+      api.getAdminTransactions(),
+      api.getAdminNotifications(),
+      api.getAdministrators(),
+      api.getAdminReports(),
+      api.getAdminBonuses(),
+      api.getAdminAllReferrals()
     ]);
     if (statsRes.success) setPlatformStats(statsRes.stats);
     if (usersRes.success) setAdminUsers(usersRes.users.map(normalizeUser));
     if (logsRes.success)  setAuditLogs(logsRes.audit_logs || []);
     if (depRes.success)   setDeposits(depRes.deposits || []);
     if (wthRes.success)   setWithdrawals(wthRes.withdrawals || []);
+    if (vehRes.success)   setVehicles(vehRes.vehicles || []);
+    if (txRes.success)    setAdminTransactions(txRes.transactions || []);
+    if (notifRes.success) setNotifications(notifRes.notifications || []);
+    if (admRes.success)   setAdministrators(admRes.administrators || []);
+    if (repRes.success)   setAdminReports(repRes.reports || null);
+    if (bonRes.success)   setAdminBonuses(bonRes.bonuses || null);
+    if (refRes.success)   setAdminReferrals(refRes.referrals || []);
   }, []);
 
   // Load admin data when admin logs in or views admin portal
   useEffect(() => {
-    if (currentUser?.role === 'admin') {
+    const role = currentUser?.role || '';
+    if (role === 'admin' || role === 'super_admin' || role.includes('admin')) {
       loadAdminData();
     }
   }, [currentUser?.role, loadAdminData]);
@@ -522,8 +703,7 @@ export const AppProvider = ({ children }) => {
   // ── switchRole (dev helper — uses real login behind the scenes) ────────────
   const switchRole = (role) => {
     if (role === 'admin') {
-      // Trigger real admin login
-      login('+250788459900', 'admin123');
+      login('+250792946680', 'admin123');
     }
   };
 
@@ -543,6 +723,13 @@ export const AppProvider = ({ children }) => {
         platformStats,
         adminUsers,
         backendOnline,
+        vehicles,
+        adminTransactions,
+        adminReferrals,
+        adminBonuses,
+        adminReports,
+        notifications,
+        administrators,
 
         // UI
         toasts,
@@ -573,7 +760,18 @@ export const AppProvider = ({ children }) => {
         claimDailyCheckIn,
         triggerSimulatedDailyPayout,
         updateSettings,
+        createVipPackage,
         updateVipPackage,
+        toggleVipStatus,
+        createVehicle,
+        updateVehicle,
+        deleteVehicle,
+        processDailyEarnings,
+        broadcastNotification,
+        createAdministrator,
+        updateAdministrator,
+        updateUserStatus,
+        addUserNote,
         adjustUserBalance,
       }}
     >

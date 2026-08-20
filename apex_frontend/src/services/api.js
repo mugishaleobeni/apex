@@ -98,11 +98,115 @@ export const api = {
 
   // Admin
   getAdminStats: () => request('/admin/stats'),
-  getAdminAuditLogs: () => request('/admin/audit-logs'),
-  getAdminUsers: () => request('/admin/users'),
+  getAdminAuditLogs: (entityType, search) => {
+    const params = new URLSearchParams();
+    if (entityType && entityType !== 'all') params.append('entity_type', entityType);
+    if (search) params.append('search', search);
+    const qs = params.toString();
+    return request(qs ? `/admin/audit-logs?${qs}` : '/admin/audit-logs');
+  },
+  getAdminUsers: (search, status, vipLevel) => {
+    const params = new URLSearchParams();
+    if (search) params.append('search', search);
+    if (status && status !== 'all') params.append('status', status);
+    if (vipLevel && vipLevel !== 'all') params.append('vip_level', vipLevel);
+    const qs = params.toString();
+    return request(qs ? `/admin/users?${qs}` : '/admin/users');
+  },
+  getAdminUserDetails: (userId) => request(`/admin/users/${userId}/details`),
+  updateAdminUserStatus: (userId, status, reason, adminId) => request(`/admin/users/${userId}/status`, {
+    method: 'POST',
+    body: JSON.stringify({ status, reason, admin_id: adminId })
+  }),
+  addAdminUserNote: (userId, note, adminId) => request(`/admin/users/${userId}/notes`, {
+    method: 'POST',
+    body: JSON.stringify({ note, admin_id: adminId })
+  }),
   adjustUserBalance: (userId, amount, reason, adminId) => request('/admin/users/adjust-balance', {
     method: 'POST',
     body: JSON.stringify({ user_id: userId, amount, reason, admin_id: adminId })
+  }),
+
+  // Admin VIP Management
+  getAdminVips: () => request('/admin/vips'),
+  createVipPackage: (payload) => request('/admin/vips', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }),
+  updateVipPackage: (vipId, payload) => request(`/admin/vips/${vipId}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload)
+  }),
+  toggleVipStatus: (vipId, adminId) => request(`/admin/vips/${vipId}/toggle-status`, {
+    method: 'POST',
+    body: JSON.stringify({ admin_id: adminId })
+  }),
+
+  // Admin Vehicles Management
+  getAdminVehicles: () => request('/admin/vehicles'),
+  createVehicle: (payload) => request('/admin/vehicles', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }),
+  updateVehicle: (vehId, payload) => request(`/admin/vehicles/${vehId}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload)
+  }),
+  deleteVehicle: (vehId, adminId) => request(`/admin/vehicles/${vehId}?admin_id=${adminId || 'adm_admin'}`, {
+    method: 'DELETE'
+  }),
+
+  // Admin Daily Earnings Engine
+  getAdminEarnings: () => request('/admin/earnings'),
+  processDailyEarnings: (adminId) => request('/admin/earnings/process-daily', {
+    method: 'POST',
+    body: JSON.stringify({ admin_id: adminId })
+  }),
+
+  // Admin Referrals & Bonuses
+  getAdminAllReferrals: () => request('/admin/referrals'),
+  getAdminBonuses: () => request('/admin/bonuses'),
+  adjustReferral: (refId, payload) => request(`/admin/referrals/${refId}/adjust`, {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }),
+  updateVipReferralBonus: (level, payload) => request(`/admin/vip-packages/${level}/referral-bonus`, {
+    method: 'PUT',
+    body: JSON.stringify(payload)
+  }),
+
+  // Admin Transactions Ledger
+  getAdminTransactions: (filters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.category && filters.category !== 'all') params.append('category', filters.category);
+    if (filters.type && filters.type !== 'all') params.append('type', filters.type);
+    if (filters.direction && filters.direction !== 'all') params.append('direction', filters.direction);
+    if (filters.status && filters.status !== 'all') params.append('status', filters.status);
+    if (filters.search) params.append('search', filters.search);
+    const qs = params.toString();
+    return request(qs ? `/admin/transactions?${qs}` : '/admin/transactions');
+  },
+
+  // Admin Reports
+  getAdminReports: () => request('/admin/reports'),
+
+  // Admin Notifications
+  getAdminNotifications: () => request('/admin/notifications'),
+  broadcastNotification: (payload) => request('/admin/notifications', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }),
+  getUserNotifications: () => request('/notifications'),
+
+  // Admin Administrator Management
+  getAdministrators: () => request('/admin/administrators'),
+  createAdministrator: (payload) => request('/admin/administrators', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }),
+  updateAdministrator: (adminId, payload) => request(`/admin/administrators/${adminId}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload)
   }),
 
   // Upload
